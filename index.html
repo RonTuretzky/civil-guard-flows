@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>משמר אזרחי — מצגת זרימות משתמש</title>
+<style>
+  :root{
+    --purple:#90278e;
+    --ink:#1f2330;
+    --muted:#6b7280;
+    --bg:#0f1020;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;font-family:"Segoe UI",Arial,"Helvetica Neue",sans-serif;}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #2a1840 0%, var(--bg) 60%);
+    color:#fff;display:flex;flex-direction:column;height:100vh;overflow:hidden;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 28px;border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  header .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;}
+  header .brand .shield{
+    width:30px;height:30px;border-radius:8px;background:var(--purple);
+    display:grid;place-items:center;font-size:16px;
+  }
+  header .counter{color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;min-height:0;}
+  .slide{
+    display:none;width:min(1100px,95vw);max-height:100%;
+    background:var(--card);color:var(--ink);border-radius:18px;overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.45);
+    grid-template-columns:1.35fr .9fr;
+  }
+  .slide.active{display:grid;}
+  .slide.title-slide.active{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:64px 40px;}
+
+  .media{background:#11131c;display:flex;align-items:center;justify-content:center;min-height:340px;position:relative;}
+  .media img{width:100%;height:100%;object-fit:contain;display:block;}
+  .media .placeholder{
+    color:#9aa3b2;text-align:center;padding:30px;font-size:.95rem;line-height:1.7;
+  }
+  .media .placeholder .big{font-size:2.4rem;margin-bottom:10px;}
+  .media .tag{
+    position:absolute;inset-block-start:14px;inset-inline-start:14px;
+    background:var(--purple);color:#fff;font-size:.78rem;font-weight:600;
+    padding:5px 12px;border-radius:999px;letter-spacing:.2px;
+  }
+
+  .body{padding:34px 32px;display:flex;flex-direction:column;gap:14px;overflow:auto;}
+  .body .kicker{color:var(--purple);font-weight:700;font-size:.85rem;letter-spacing:.6px;}
+  .body h2{margin:0;font-size:1.7rem;line-height:1.25;}
+  .body p.lead{margin:0;color:var(--muted);font-size:1rem;line-height:1.6;}
+  ol.steps{margin:6px 0 0;padding-inline-start:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px;}
+  ol.steps li{
+    counter-increment:s;position:relative;padding-inline-start:42px;
+    font-size:1rem;line-height:1.5;color:#2b2f3a;
+  }
+  ol.steps li::before{
+    content:counter(s);position:absolute;inset-inline-start:0;inset-block-start:-2px;
+    width:28px;height:28px;border-radius:50%;background:var(--purple);color:#fff;
+    display:grid;place-items:center;font-size:.85rem;font-weight:700;
+  }
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+  .pill{background:#f3e9f3;color:var(--purple);font-size:.82rem;font-weight:600;padding:5px 11px;border-radius:999px;}
+
+  /* title slide */
+  .title-slide .shield-lg{width:84px;height:84px;border-radius:22px;background:var(--purple);display:grid;place-items:center;font-size:46px;margin-bottom:8px;}
+  .title-slide h1{font-size:2.6rem;margin:10px 0 4px;}
+  .title-slide .sub{color:var(--muted);font-size:1.15rem;}
+  .title-slide .toc{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px;}
+  .title-slide .toc .item{background:#f6f3fb;border:1px solid #ece3f5;border-radius:14px;padding:16px 20px;min-width:180px;}
+  .title-slide .toc .item .ic{font-size:1.6rem;}
+  .title-slide .toc .item .nm{font-weight:700;margin-top:6px;color:var(--ink);}
+  .title-slide .toc .item .ds{color:var(--muted);font-size:.85rem;margin-top:2px;}
+
+  footer{
+    display:flex;align-items:center;justify-content:center;gap:18px;
+    padding:16px;border-top:1px solid rgba(255,255,255,.08);
+  }
+  button.nav{
+    background:var(--purple);color:#fff;border:none;border-radius:10px;
+    padding:10px 22px;font-size:1rem;font-weight:600;cursor:pointer;
+  }
+  button.nav:disabled{opacity:.35;cursor:default;}
+  .dots{display:flex;gap:8px;}
+  .dots .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer;}
+  .dots .dot.on{background:var(--purple);}
+  .hint{color:var(--muted);font-size:.82rem;margin-inline-start:8px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="shield">🛡️</span> משמר אזרחי — זרימות משתמש</div>
+  <div class="counter"><span id="cur">1</span> / <span id="total">5</span></div>
+</header>
+
+<main id="deck">
+
+  <!-- 1. Title -->
+  <section class="slide title-slide active">
+    <div class="shield-lg">🛡️</div>
+    <h1>מערכת משמר אזרחי</h1>
+    <div class="sub">מדריך חזותי לזרימות העבודה — גיוס וקליטה · פעילים · משמרות</div>
+    <div class="toc">
+      <div class="item"><div class="ic">➕</div><div class="nm">גיוס וקליטה</div><div class="ds">צינור הקליטה מקצה לקצה</div></div>
+      <div class="item"><div class="ic">✊</div><div class="nm">פעילים</div><div class="ds">פעילים והאחריות שלהם</div></div>
+      <div class="item"><div class="ic">📅</div><div class="nm">משמרות</div><div class="ds">תזמון ונוכחות</div></div>
+    </div>
+  </section>
+
+  <!-- 2. Enrollment flow -->
+  <section class="slide">
+    <div class="media">
+      <span class="tag">זרימה 1 · גיוס וקליטה</span>
+      <img src="flow-enrollment.gif" alt="זרימת גיוס וקליטה" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
+      <div class="placeholder" style="display:none">
+        <div class="big">➕</div>
+        ה‑GIF של זרימת הגיוס יוטמע כאן<br/><code>flow-enrollment.gif</code>
+      </div>
+    </div>
+    <div class="body">
+      <div class="kicker">זרימה 1</div>
+      <h2>גיוס וקליטה</h2>
+      <p class="lead">מעקב אחר מתעניינים מהרגע שהשאירו פרטים ועד שהם פעילים עצמאיים.</p>
+      <ol class="steps">
+        <li>פותחים את התפריט ולוחצים על קבוצת <b>משמר אזרחי</b> ← <b>גיוס וקליטה</b>.</li>
+        <li>בוחרים רשומה כדי לפתוח את הכרטיס, או יוצרים חדשה בעזרת <b>+</b>.</li>
+        <li>בוחרים <b>איש קשר</b> מתוך מאגר הקשרים של גרמשי (לא מזינים שם/טלפון מחדש).</li>
+        <li>מקדמים את <b>הסטטוס</b> בצינור: ליצור קשר ← שיחת כניסה ← אושר ← שובץ למשמרת ← פעיל.</li>
+        <li>מסמנים שדות מעקב: עבר שיחת כניסה, אושר/סונן, נוסף לוואטסאפ, ומשייכים <b>פעיל אחראי</b>.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">בורר אנשי קשר</span><span class="pill">6 שלבי סטטוס</span><span class="pill">פעיל אחראי</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Activists flow -->
+  <section class="slide">
+    <div class="media">
+      <span class="tag">זרימה 2 · פעילים</span>
+      <img src="flow-activists.gif" alt="זרימת פעילים" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
+      <div class="placeholder" style="display:none">
+        <div class="big">✊</div>
+        ה‑GIF של זרימת הפעילים יוטמע כאן<br/><code>flow-activists.gif</code>
+      </div>
+    </div>
+    <div class="body">
+      <div class="kicker">זרימה 2</div>
+      <h2>פעילים</h2>
+      <p class="lead">כל פעיל הוא שכבה דקה מעל איש קשר קיים, עם השדות הייחודיים למשמר.</p>
+      <ol class="steps">
+        <li>מתפריט <b>משמר אזרחי</b> בוחרים <b>פעילים</b> — הטבלה מציגה את שמות אנשי הקשר המקושרים.</li>
+        <li>פותחים כרטיס פעיל ובוחרים <b>איש קשר</b> (פעיל אחד לכל איש קשר).</li>
+        <li>מגדירים: <b>מוביל משמרת</b>, <b>רישיון/רכב</b>, ותאריך משמרת אחרונה.</li>
+        <li>בתחתית הכרטיס: סעיף <b>מגויסים</b> — כל רשומות הגיוס שמשויכות לפעיל.</li>
+        <li>וסעיף <b>משמרות (מוביל)</b> — המשמרות שבהן הפעיל משמש מוביל.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">בחירה ממאגר גרמשי</span><span class="pill">מגויסים</span><span class="pill">משמרות (מוביל)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Shifts flow -->
+  <section class="slide">
+    <div class="media">
+      <span class="tag">זרימה 3 · משמרות</span>
+      <img src="flow-shifts.gif" alt="זרימת משמרות" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
+      <div class="placeholder" style="display:none">
+        <div class="big">📅</div>
+        ה‑GIF של זרימת המשמרות יוטמע כאן<br/><code>flow-shifts.gif</code>
+      </div>
+    </div>
+    <div class="body">
+      <div class="kicker">זרימה 3</div>
+      <h2>משמרות ומשתתפים</h2>
+      <p class="lead">יצירת משמרות, שיבוץ מוביל, הוספת משתתפים וסימון נוכחות בסיום.</p>
+      <ol class="steps">
+        <li>מתפריט <b>משמר אזרחי</b> בוחרים <b>משמרות</b> — רואים כותרת, תאריך, מיקום ומוביל.</li>
+        <li>יוצרים משמרת: כותרת, תאריך, שעות (בורר זמן), מיקום, ובוחרים <b>מוביל משמרת</b>.</li>
+        <li>בכרטיס המשמרת, בסעיף <b>משתתפים</b>, מוסיפים פעילים דרך בורר הפעילים.</li>
+        <li>אחרי הפעילות מסמנים נוכחות לכל משתתף: הגיע/ה · לא הגיע/ה · טרם דווח.</li>
+        <li>מסירים משתתף בלחיצה על ✕ בשורה שלו.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">בורר זמן ותאריך</span><span class="pill">הוספת משתתפים</span><span class="pill">מעקב נוכחות</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Access & navigation -->
+  <section class="slide">
+    <div class="media">
+      <span class="tag">הרשאות וניווט</span>
+      <img src="flow-access.gif" alt="הרשאות וניווט" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
+      <div class="placeholder" style="display:none">
+        <div class="big">🛡️</div>
+        ה‑GIF של ההרשאות והניווט יוטמע כאן<br/><code>flow-access.gif</code>
+      </div>
+    </div>
+    <div class="body">
+      <div class="kicker">הרשאות וניווט</div>
+      <h2>גישה למשמר אזרחי</h2>
+      <p class="lead">שלוש הזרימות מקובצות ומוגנות מאחורי הרשאת תפקיד אחת.</p>
+      <ol class="steps">
+        <li>בתפריט הצד מופיעה קבוצה מתקפלת <b>משמר אזרחי</b> עם אייקון מגן.</li>
+        <li>לחיצה על הקבוצה פותחת את שלושת הפריטים: גיוס וקליטה, פעילים, משמרות.</li>
+        <li>בכרטיס התפקידים מפעילים את <b>גישה למשמר אזרחי</b> תחת הרשאות מערכת.</li>
+        <li>תפקיד ללא ההרשאה — הקבוצה כולה מוסתרת, וגישה ישירה ל‑API מוחזרת ב‑403.</li>
+      </ol>
+      <div class="pill-row">
+        <span class="pill">קבוצה מתקפלת</span><span class="pill">has_civil_guard_access</span><span class="pill">אכיפה בשרת</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <button class="nav" id="prev">→ הקודם</button>
+  <div class="dots" id="dots"></div>
+  <button class="nav" id="next">הבא ←</button>
+  <span class="hint">ניווט במקלדת: ↑ חיצים ↑</span>
+</footer>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  const dotsWrap=document.getElementById('dots');
+  document.getElementById('total').textContent=slides.length;
+  slides.forEach((_,n)=>{
+    const d=document.createElement('div');d.className='dot'+(n===0?' on':'');
+    d.onclick=()=>go(n);dotsWrap.appendChild(d);
+  });
+  const dots=[...dotsWrap.children];
+  function go(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+    document.getElementById('cur').textContent=i+1;
+    document.getElementById('prev').disabled=i===0;
+    document.getElementById('next').disabled=i===slides.length-1;
+    // restart GIFs on the active slide so they play from the top each visit
+    const img=slides[i].querySelector('img');
+    if(img){const src=img.getAttribute('src');img.setAttribute('src','');img.setAttribute('src',src);}
+  }
+  document.getElementById('prev').onclick=()=>go(i-1);
+  document.getElementById('next').onclick=()=>go(i+1);
+  // RTL: visually, right arrow = previous, left arrow = next
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'||e.key===' '||e.key==='PageDown')go(i+1);
+    if(e.key==='ArrowRight'||e.key==='PageUp')go(i-1);
+  });
+  go(0);
+</script>
+</body>
+</html>
